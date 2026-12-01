@@ -55,15 +55,23 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .small { font-size: 0.9375rem; }
 
 /* Buttons and links */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: var(--r-pill); font-weight: 600; font-size: 1rem; border: 1.5px solid transparent; cursor: pointer; white-space: nowrap; transition: background-color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out), color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out); }
+.btn { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 24px; border-radius: 12px 12px 5px 12px; font-weight: 600; font-size: 1rem; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: border-color 220ms var(--ease-out), color 220ms var(--ease-out), transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out); -webkit-tap-highlight-color: transparent; }
+.btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--blue-hover); transform: translateX(-102%); transition: transform 360ms var(--ease-out); }
+.btn::after { content: ""; position: absolute; left: 24px; right: 24px; bottom: 7px; height: 1px; background: currentColor; opacity: 0.45; transform: scaleX(0); transform-origin: left; transition: transform 360ms var(--ease-out); }
+.btn:is(:hover, :focus-visible)::before { transform: translateX(0); }
+.btn:is(:hover, :focus-visible)::after { transform: scaleX(1); }
 .btn:active { transform: scale(0.98); }
-.btn--primary { background: var(--blue); color: #fff; }
-.btn--primary:hover { background: var(--blue-hover); transform: translateY(-1px); box-shadow: var(--shadow-1); }
+.btn--primary { background: var(--blue); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 3px 0 var(--blue-press); }
+.btn--primary:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 5px 0 var(--blue-press), 0 8px 18px rgb(19 34 58 / 0.12); }
 .btn--primary:active { background: var(--blue-press); transform: scale(0.98); }
 .btn--ghost { background: transparent; color: var(--text); border-color: var(--border); }
+.btn--ghost::before { background: var(--sky); }
 .btn--ghost:hover { border-color: var(--blue); color: var(--blue); transform: translateY(-1px); }
+.btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+.btn[aria-disabled="true"], .btn:disabled { opacity: 0.5; pointer-events: none; transform: none; box-shadow: none; }
 .band--navy .btn--ghost { color: #fff; border-color: rgb(255 255 255 / 0.28); }
 .band--navy .btn--ghost:hover { border-color: #fff; color: #fff; }
+.band--navy .btn--ghost::before { background: var(--navy-2); }
 .btn--sm { min-height: 44px; padding: 0 16px; font-size: 0.9375rem; }
 .link { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--blue); position: relative; }
 .link::before { content: ""; position: absolute; inset: -9px 0; }
@@ -97,25 +105,40 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 /* Views */
 .view[hidden] { display: none; }
 .view.is-entering { animation: fadeUp 220ms var(--ease-out) both; }
+/* Native navigation keeps the header in place while the content changes plane. */
+@view-transition { navigation: auto; }
+@supports (view-transition-name: page-content) {
+  .hdr { view-transition-name: site-header; }
+  #main { view-transition-name: page-content; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+  ::view-transition-group(site-header) { animation: none; z-index: 2; }
+  ::view-transition-old(site-header), ::view-transition-new(site-header) { animation: none; }
+  ::view-transition-old(page-content) { animation: pageLeave 160ms ease-out both; }
+  ::view-transition-new(page-content) { animation: pageArrive 280ms var(--ease-out) both; }
+  ::view-transition-group(page-content) { animation-duration: 0s; overflow: visible; }
+}
+@keyframes pageLeave { to { opacity: 0; transform: translateY(-8px) scale(0.995); } }
+@keyframes pageArrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
 /* Hero */
 .hero { display: grid; gap: 28px; padding-block: 24px 56px; }
 .hero__text { display: grid; gap: 20px; align-content: center; }
 /* Load sequence runs only while the page is visible (the .anim class is added by script and removed once it has played), so the hero is never left invisible in a hidden tab or a thumbnail. */
-.hero .display .w { display: inline-block; }
 .hero .eyebrow { margin: 0; }
-.hero.anim .display .w { animation: rise 500ms var(--ease-out) calc(120ms + var(--i, 0) * 40ms) both; --ry: 24px; }
+.hero.anim .display { animation: headlineIn 650ms var(--ease-out) 80ms both; }
 .hero.anim .eyebrow { animation: rise 400ms var(--ease-out) 50ms both; --ry: 12px; }
 .hero.anim .lede { animation: rise 500ms var(--ease-out) 250ms both; --ry: 16px; }
 .hero.anim .actions { animation: rise 500ms var(--ease-out) 320ms both; --ry: 16px; }
+.hero__note { color: var(--muted); font-size: 0.875rem; border-left: 2px solid var(--blue); padding-left: 12px; }
+.hero__note a { text-decoration: underline; text-underline-offset: 3px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 @media (max-width: 479px) { .hero .actions { display: grid; } } /* small phones: the two hero buttons stack full width instead of two ragged pills */
-.hero__media { margin: 0; position: relative; border-radius: var(--r-lg); overflow: hidden; aspect-ratio: 4 / 5; background: var(--sky); }
+.hero__media { margin: 0; position: relative; border-radius: 32px 32px 8px 32px; overflow: hidden; aspect-ratio: 4 / 5; background: var(--sky); }
 .hero.anim .hero__media { animation: settle var(--d-hero) var(--ease-out) 150ms both; }
 .hero__media img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
 .chip { position: absolute; left: 14px; bottom: 14px; background: rgb(255 255 255 / 0.92); color: var(--navy); font-size: 0.8125rem; font-weight: 600; padding: 8px 12px; border-radius: var(--r-pill); box-shadow: var(--shadow-1); }
 @media (min-width: 900px) {
-  .hero { grid-template-columns: 5fr 6fr; gap: 56px; align-items: center; padding-block: 40px 88px; min-height: calc(100vh - var(--hdr-h) - 40px); max-height: 860px; }
+  .hero { grid-template-columns: 5fr 6fr; gap: 56px; align-items: center; padding-block: 40px 88px; min-height: min(800px, calc(100svh - var(--hdr-h) - 40px)); }
   .hero__media { aspect-ratio: 3 / 4; max-height: 720px; justify-self: end; width: 100%; }
 }
 
@@ -129,8 +152,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* Paths */
 .paths { display: grid; gap: 14px; margin-top: 28px; }
-.path { display: grid; gap: 10px; align-content: start; background: var(--surface); color: var(--text); padding: 22px; border-radius: var(--r-md); border: 1px solid transparent; box-shadow: var(--shadow-1); transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out), transform 200ms var(--ease-out); }
-.path:hover { border-color: var(--blue); box-shadow: var(--shadow-2); transform: translateY(-2px); }
+.path { display: grid; gap: 10px; align-content: start; background: transparent; color: var(--text); padding: 22px 18px; border-radius: 0; border: 0; border-top: 2px solid var(--border); box-shadow: none; transition: border-color 240ms var(--ease-out), background-color 240ms var(--ease-out), transform 240ms var(--ease-out); }
+.path:is(:hover, :focus-visible) { border-color: var(--blue); background: var(--surface); transform: translateY(-2px); }
+.path:is(:hover, :focus-visible) .link::after { transform: scaleX(1); }
 .path p { color: var(--muted); font-size: 0.9375rem; }
 .path .link { margin-top: 4px; }
 @media (min-width: 768px) { .paths { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
@@ -224,8 +248,25 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .chip-btn[aria-pressed="true"] { background: var(--sky); border-color: var(--sky); color: var(--blue); }
 .sched { padding-bottom: 40px; }
 /* GymDesk schedule frame: kept rendered (not display:none) in every state so the frame can still measure itself and report its height */
-.gd-sched { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 10px 12px 6px; }
+.schedule-layout { display: grid; gap: 28px; padding-bottom: 48px; }
+.schedule-layout .sched { min-width: 0; padding: 0; }
+.schedule-surface { min-width: 0; background: var(--surface); border-radius: 24px; padding: 16px 12px 12px; box-shadow: 0 12px 40px rgb(19 34 58 / 0.045); }
+.schedule-caption { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; padding: 0 8px 14px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+.schedule-caption strong { font-family: var(--font-display); font-size: 1.125rem; }
+.schedule-caption span { font-size: 0.875rem; color: var(--muted); }
+.schedule-caption a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.gd-sched { background: var(--surface); border: 0; border-radius: 18px; padding: 0; }
 .gd-sched iframe { display: block; width: 100%; border: 0; min-height: 420px; }
+.first-visit { align-self: start; padding: 24px 0; border-top: 2px solid var(--blue); }
+.first-visit h2 { max-width: 12ch; }
+.first-visit p { color: var(--muted); margin-block: 16px; font-size: 1rem; }
+.first-visit ul { display: grid; gap: 14px; margin-block: 24px; }
+.first-visit li { border-bottom: 1px solid var(--border); padding-bottom: 14px; font-size: 0.9375rem; }
+.first-visit li b { display: block; font-weight: 600; }
+.first-visit li span { color: var(--muted); }
+.first-visit .btn { width: 100%; }
+.first-visit .visit-phone { display: block; margin-top: 16px; text-align: center; font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 1100px) { .schedule-layout { gap: 36px; padding-bottom: 72px; } .schedule-surface { padding: 24px 18px 12px; } .first-visit { display: grid; grid-template-columns: 1.1fr 1.8fr auto; align-items: center; gap: 28px; } .first-visit h2 { font-size: 1.75rem; max-width: 16ch; } .first-visit ul { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; gap: 20px; } .first-visit li { height: 100%; } .first-visit__intro p:last-child { margin-bottom: 0; } }
 .sched[data-state="idle"] .gd-sched, .sched[data-state="failed"] .gd-sched, .sched[data-state="preview"] .gd-sched { height: 0; overflow: hidden; visibility: hidden; padding: 0; border: 0; }
 .sched__wait { color: var(--muted); font-size: 0.9375rem; display: none; padding: 4px 2px 10px; }
 .sched[data-state="loading"] .sched__wait { display: block; }
@@ -235,6 +276,109 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .sched[data-state="preview"] .sched__preview { display: block; }
 .sched__note { color: var(--muted); font-size: 0.8125rem; margin-bottom: 6px; }
 .sched__about { margin-top: 18px; max-width: 62ch; }
+/* The calendar is rendered by Valor from Gymdesk's public widget data. */
+.sched[data-mode="native"] .gd-sched { display: none; }
+.native-calendar[hidden], .native-days[hidden], .native-fallback[hidden] { display: none; }
+.native-calendar { padding: 6px 8px 8px; }
+.native-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 4px 16px; }
+.native-range { font: 700 1.125rem/1.4 var(--font-display); }
+.native-controls__row { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.native-week-nav, .native-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.native-week-nav strong { flex-basis: 100%; font-family: var(--font-display); font-size: 1.125rem; margin-bottom: 2px; }
+.native-week-nav button, .native-modes button { min-height: 44px; border: 1px solid var(--border); border-radius: 8px; padding: 0 12px; color: var(--muted); background: transparent; font: 600 0.875rem var(--font-text); cursor: pointer; }
+.native-modes button[aria-pressed="true"] { background: var(--navy); color: white; border-color: var(--navy); }
+.native-week-nav button:hover, .native-week-nav button:focus-visible { color: var(--blue); border-color: var(--blue); }
+.native-week-nav button:disabled { opacity: 0.45; cursor: wait; }
+.native-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.native-filters .chip-btn { background: transparent; min-height: 44px; padding: 0 14px; font-size: 0.875rem; }
+.native-filters .chip-btn[aria-pressed="true"] { background: var(--sky); color: var(--blue); border-color: var(--sky); }
+.native-filter-select { display: none; position: relative; margin-bottom: 16px; }
+.native-filter-select select { width: 100%; min-height: 44px; appearance: none; border: 1px solid var(--border); border-radius: 10px; padding: 8px 38px 8px 12px; font: 500 1rem var(--font-text); color: var(--text); background: var(--surface); }
+.native-filter-select::after { content: ""; position: absolute; right: 17px; top: 16px; width: 7px; height: 7px; border-right: 2px solid var(--blue); border-bottom: 2px solid var(--blue); transform: rotate(45deg); pointer-events: none; }
+.native-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 16px; }
+.native-day-tab { position: relative; display: grid; justify-items: center; gap: 6px; padding: 8px 0; min-height: 64px; border: 0; border-radius: 12px; cursor: pointer; background: transparent; color: var(--muted); font-size: 0.875rem; transition: background-color 200ms, color 200ms; }
+.native-day-tab b { font: 700 1.5rem/1 var(--font-display); color: var(--navy); }
+.native-day-tab[aria-selected="true"] { color: white; background: var(--navy); }
+.native-day-tab[aria-selected="true"] b { color: white; }
+.native-day-tab[aria-current="date"]::after { content: ""; width: 16px; height: 2px; background: var(--blue); position: absolute; bottom: 4px; }
+.native-day-tab[aria-selected="true"]::after { background: white; }
+.native-day-tab:hover:not([aria-selected="true"]) { background: var(--sky); }
+.native-summary { font-size: 0.9375rem; color: var(--muted); padding-bottom: 16px; }
+.native-agenda { min-width: 0; min-height: 140px; }
+.native-day { min-width: 0; align-self: start; }
+.native-day__title { font: 700 1.125rem/1.3 var(--font-display); margin-bottom: 14px; }
+.native-day__title span { display: block; font: 400 0.875rem/1.5 var(--font-text); color: var(--muted); margin-top: 3px; }
+.native-day[data-today="true"] .native-day__title { color: var(--blue); }
+.native-agenda[data-view="day"] .native-day__title { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.native-events { display: grid; }
+.native-event { display: grid; grid-template-columns: 100px minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 18px 0; border-top: 1px solid var(--border); }
+.native-event__detail { min-width: 0; }
+.native-event__time { font-size: 1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--navy); }
+.native-event__end { display: block; color: var(--muted); font-size: 0.875rem; font-weight: 400; }
+.native-event__range { display: none; }
+.native-event__title { font: 700 clamp(1.0625rem, 1rem + .3vw, 1.25rem)/1.3 var(--font-display); letter-spacing: -.015em; overflow-wrap: anywhere; text-wrap: pretty; }
+.native-event__meta { font-size: 0.875rem; color: var(--muted); margin-top: 5px; }
+.native-event__format { font-size: 0.875rem; color: var(--blue); border-bottom: 2px solid var(--sky); padding-bottom: 3px; }
+.native-event[data-cancelled="true"] .native-event__meta { color: var(--error); font-weight: 600; }
+.native-empty { font-size: 1rem; padding-block: 20px 36px; color: var(--muted); max-width: 38ch; }
+.native-source { font-size: 0.875rem; color: var(--muted); margin-top: 20px; }
+.native-closures { font-size: 0.875rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 14px; margin-top: 20px; }
+.native-fallback { font-size: 1rem; color: var(--muted); padding-block: 12px; }
+.native-agenda[data-view="week"] { display: grid; gap: 24px; }
+@media (min-width: 700px) { .native-agenda[data-view="week"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) {
+  .native-calendar { padding-inline: 0; }
+  .native-week-nav strong { flex-basis: auto; margin-right: 18px; }
+  .native-agenda[data-view="week"] { grid-template-columns: repeat(var(--week-columns, 6), minmax(0, 1fr)); gap: 0; align-items: start; }
+  .native-agenda[data-view="week"] .native-day { padding-inline: 14px; border-left: 1px solid var(--border); }
+  .native-agenda[data-view="week"] .native-day:first-child { padding-left: 0; border-left: 0; }
+  .native-agenda[data-view="week"] .native-day:last-child { padding-right: 0; }
+  .native-agenda[data-view="week"] .native-event { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-block: 14px; }
+  .native-agenda[data-view="week"] .native-event__time { font-size: 0.875rem; }
+  .native-agenda[data-view="week"] .native-event__time > span:not(.native-event__range) { display: none; }
+  .native-agenda[data-view="week"] .native-event__range { display: block; }
+  .native-agenda[data-view="week"] .native-event__title { font-size: 1rem; line-height: 1.35; }
+  .native-agenda[data-view="week"] .native-event__format { justify-self: start; }
+  .native-agenda[data-view="week"] .native-event__format { display: none; }
+  .native-agenda[data-view="week"] .native-event__meta { display: none; }
+  .native-agenda[data-view="week"] .native-event[data-cancelled="true"] .native-event__meta { display: block; }
+  .native-agenda[data-view="week"] .native-empty { font-size: 0.875rem; padding-top: 12px; }
+}
+@media (max-width: 600px) {
+  [data-view="schedule"] .page-head { padding-block: 20px 18px; gap: 10px; }
+  .native-controls { display: grid; gap: 10px; }
+  .native-filters { display: none; }
+  .native-filter-select { display: block; }
+  .native-week-nav, .native-modes { gap: 4px; }
+  .native-week-nav button, .native-modes button { padding-inline: 10px; }
+}
+@media (max-width: 479px) { .native-calendar { padding-inline: 2px; } .native-event { grid-template-columns: 80px minmax(0, 1fr); gap: 8px 12px; padding-block: 18px; } .native-event__format { grid-column: 2; justify-self: start; } .native-day-tab { font-size: 0.8125rem; } .native-day-tab b { font-size: 1.25rem; } }
+.native-contact { border-top: 1px solid var(--border); padding-top: 8px; }
+.native-contact summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; cursor: pointer; font-weight: 600; font-size: 1rem; color: var(--blue); list-style: none; }
+.native-contact summary::-webkit-details-marker { display: none; }
+.native-contact summary::after { content: "+"; font-size: 1.5rem; font-weight: 400; }
+.native-contact[open] summary::after { content: "−"; }
+.native-form { display: grid; gap: 20px; padding-top: 12px; }
+.native-form__intro { color: var(--muted); font-size: 0.9375rem; }
+.native-form__required, .native-form__privacy { color: var(--muted); font-size: 0.875rem; line-height: 1.6; }
+.native-form__required { margin-top: -10px; }
+.native-form__privacy a { text-decoration: underline; text-underline-offset: 3px; }
+.native-field__required { color: var(--blue); }
+.native-form__fields { display: grid; gap: 18px; }
+.native-field { display: grid; align-content: start; min-width: 0; gap: 7px; font-size: 0.9375rem; font-weight: 600; }
+.native-field input, .native-field textarea { min-width: 0; width: 100%; min-height: 48px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; color: var(--text); font: 400 1rem/1.4 var(--font-text); transition: border-color 180ms, background-color 180ms, box-shadow 180ms; }
+.native-field input:hover, .native-field textarea:hover { border-color: var(--blue); }
+.native-field input:focus, .native-field textarea:focus { background: var(--surface); border-color: var(--blue); box-shadow: 0 0 0 3px rgb(35 105 179 / .1); }
+.native-field textarea { resize: vertical; }
+.native-field input[aria-invalid="true"], .native-field textarea[aria-invalid="true"] { border-color: var(--error); }
+.native-field__error, .native-form__message { font-size: 0.875rem; color: var(--error); font-weight: 400; }
+.native-field__error:empty, .native-form__message:empty { display: none; }
+.native-form__success, .native-form__fallback { display: grid; gap: 16px; padding-block: 16px 4px; }
+.native-form__success { border-top: 2px solid var(--blue); margin-top: 12px; }
+.native-form__success .h3 { font-size: 1.5rem; }
+.native-form__fallback > a { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; }
+@media (min-width: 600px) { .native-form__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .native-field[data-field="comment"] { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .native-day-tab { transition: none; } }
 #contact, #coaches, #visit, #reviews { scroll-margin-top: calc(var(--hdr-h) + 12px); }   /* in-page links on the live pages land below the sticky header */
 .days { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--border); margin-bottom: 8px; }
 .day-tab { background: none; border: 0; min-height: 56px; display: grid; justify-items: center; align-content: center; gap: 2px; cursor: pointer; color: var(--muted); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -272,7 +416,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* Pricing */
 .plans { display: grid; gap: 14px; padding-block: 8px 40px; }
-.plan { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); padding: 24px; display: grid; gap: 14px; align-content: start; position: relative; transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out), transform 200ms var(--ease-out); }
+.plan { min-width: 0; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); padding: 24px; display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 14px; align-content: start; position: relative; transition: border-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out), transform 200ms var(--ease-out); }
 .plan:hover { border-color: var(--blue); box-shadow: var(--shadow-2); transform: translateY(-2px); }
 .plan--hi { border-color: var(--blue); }
 .plan .tag { position: absolute; top: -12px; left: 20px; background: var(--blue); color: #fff; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: var(--r-pill); }
@@ -280,10 +424,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .price { display: flex; align-items: baseline; gap: 6px; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 .price b { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: var(--navy); }
 .price span { color: var(--muted); font-family: var(--font-text); font-size: 0.9375rem; }
-.plan ul { display: grid; gap: 8px; }
+.plan ul { display: grid; gap: 8px; align-content: start; }
 .plan li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; font-size: 0.9375rem; }
 .plan li svg { width: 18px; height: 18px; color: var(--blue); margin-top: 2px; }
-.plan .actions { margin-top: 6px; align-items: center; }
+.plan .actions { display: grid; gap: 10px; margin-top: 6px; align-items: start; }
 .plan .link { font-size: 0.9375rem; }
 @media (min-width: 768px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; } }
 @media (min-width: 1100px) { .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -305,7 +449,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .acc__item.is-open .acc__panel { grid-template-rows: 1fr; }
 .contact { display: grid; gap: 28px; }
 /* Free-trial card: three steps and one button to the gym's GymDesk trial form (details + waiver). GymDesk refuses to be framed, so it is a link, not an embed. */
-.book { display: grid; gap: 18px; align-content: start; align-self: start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: 22px; }
+.book { display: grid; gap: 20px; align-content: start; align-self: start; background: var(--surface); border: 0; border-top: 3px solid var(--blue); border-radius: 6px 28px 28px 28px; padding: 26px; box-shadow: 0 12px 40px rgb(19 34 58 / 0.05); }
+.book__intro { color: var(--muted); font-size: 1rem; max-width: 42ch; }
+.book__meta { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 0.875rem; color: var(--navy); }
+.book__meta span { padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .book__steps { display: grid; gap: 14px; counter-reset: step; }
 .book__steps li { position: relative; padding-left: 40px; min-height: 28px; color: var(--muted); counter-increment: step; }
 .book__steps li::before { content: counter(step); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--sky); color: var(--navy); font: 700 0.875rem/1 var(--font-display); }
@@ -320,22 +467,26 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .reach p + p { margin-top: 10px; }
 .reach .link { word-break: break-all; }
 @media (min-width: 900px) { .faq-grid { grid-template-columns: 1fr; padding-bottom: 88px; } .contact { grid-template-columns: 7fr 5fr; gap: 48px; } .book { padding: 28px; } }
-@media (min-width: 1100px) { .acc { columns: 2; column-gap: 48px; border-top: 0; } .acc__item { break-inside: avoid; border-top: 1px solid var(--border); border-bottom: 0; } }
+@media (min-width: 1100px) { .acc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0 48px; border-top: 0; } .acc__item { border-top: 1px solid var(--border); border-bottom: 0; } }
 
 /* Reveal and keyframes */
 @keyframes rise { from { opacity: 0; transform: translateY(var(--ry, 24px)); } to { opacity: 1; transform: none; } }
-@keyframes settle { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@keyframes settle { from { opacity: 0; transform: scale(1.025); clip-path: inset(0 0 8% 0 round 32px); } to { opacity: 1; transform: none; clip-path: inset(0 round 32px 32px 8px 32px); } }
+@keyframes headlineIn { from { opacity: 0; transform: translateY(18px); clip-path: inset(0 0 15% 0); } to { opacity: 1; transform: none; clip-path: inset(0); } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@supports (animation-timeline: view()) {
-  .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry calc(0% + var(--i, 0) * 6%) entry calc(38% + var(--i, 0) * 6%); --ry: 24px; }
+.reveal.is-revealing { animation: rise 480ms var(--ease-out) both; --ry: 14px; }
+@media (hover: hover) and (pointer: fine) {
+  .strip img { transition: transform 650ms var(--ease-out); }
+  .strip figure:hover img { transform: scale(1.035); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .hero.anim .display .w, .hero.anim .eyebrow, .hero.anim .lede, .hero.anim .actions, .hero.anim .hero__media, .reveal { animation: none !important; }
+  .hero.anim .display, .hero.anim .eyebrow, .hero.anim .lede, .hero.anim .actions, .hero.anim .hero__media, .reveal.is-revealing { animation: none !important; }
   .view.is-entering { animation: fade 120ms both; }
-  .btn, .path, .plan, .row, .link::after, .nav a::after, .days__ind, .acc__btn svg, .acc__panel { transition: none !important; }
-  .btn:hover, .path:hover, .plan:hover { transform: none; }
+  .btn, .btn::before, .btn::after, .path, .plan, .row, .link::after, .nav a::after, .days__ind, .acc__btn svg, .acc__panel, .strip img { transition: none !important; }
+  .btn:hover, .btn:active, .path:hover, .path:focus-visible, .plan:hover, .strip figure:hover img { transform: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
@@ -369,6 +520,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
         <a class="btn btn--primary" href="#contact">Book a Free Class</a>
         <a class="btn btn--ghost" href="#schedule">See the Schedule</a>
       </div>
+      <p class="hero__note">New to the mat? We can lend you a gi for your first gi class.</p>
     </div>
     <figure class="hero__media">
       <img src="img/team.jpg" srcset="img/team-800.jpg 800w, img/team.jpg 1600w" sizes="(min-width: 900px) 46vw, calc(100vw - 32px)" alt="Coaches Jando, Jason and Tofu standing on the blue mats at Valor Jiu-Jitsu" width="1600" height="2133" fetchpriority="high">
@@ -378,7 +530,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
   <div class="wrap facts reveal">
     <dl>
-      <div><dt>24</dt><dd>classes a week</dd></div>
+      <div><dt data-live-class-count>Weekly</dt><dd data-live-class-label>classes for every level</dd></div>
       <div><dt>Ages 5+</dt><dd>kids and adults</dd></div>
       <div><dt>Gi · No-Gi</dt><dd>both, every week</dd></div>
       <div><dt>Monthly</dt><dd>no long-term contract</dd></div>
@@ -397,17 +549,17 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
         </a>
         <a class="path reveal" style="--i:1" href="#schedule" data-filter="adults">
           <h3 class="h3">I've Trained Before</h3>
-          <p>Gi at noon and evenings, no-gi mornings and noon, open mat Friday 12 to 2. Drop in on a free class.</p>
+          <p>Gi, no-gi and open mat. Find a class that fits your week, and try it free.</p>
           <span class="link">See the week <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></span>
         </a>
         <a class="path reveal" style="--i:2" href="#schedule" data-filter="kids">
           <h3 class="h3">I'm a Parent</h3>
-          <p>Ages 5 to 8 at 4 pm and 9 to 13 at 5 pm, Monday to Thursday, plus Saturday mornings.</p>
+          <p>Kids classes grouped by age. Check the live schedule to find a class for your child.</p>
           <span class="link">Kids schedule <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></span>
         </a>
-        <a class="path reveal" style="--i:3" href="#pricing">
+        <a class="path reveal" style="--i:3" href="#schedule" data-filter="womens">
           <h3 class="h3">I Want to Train With Women</h3>
-          <p>Coach Marnie's women-only self-defense class, Saturdays at 9 am. $120 a month.</p>
+          <p>Coach Marnie's women-only self-defense class. Find the current times and come try a class.</p>
           <span class="link">Women's class <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></span>
         </a>
       </div>
@@ -425,7 +577,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
         <li class="reveal" style="--i:0"><span class="belt" role="img" aria-label="Black belt"></span><div><strong>David "Tofu" Zepeda</strong><span class="bio">Head instructor and co-owner. Black belt under Jason, 2023. On the mats since 2010, teaching since 2018.</span></div></li>
         <li class="reveal" style="--i:1"><span class="belt" role="img" aria-label="Black belt"></span><div><strong>Jason Juatco</strong><span class="bio">Black belt under Ricardo "Franjinha" Miller of Paragon BJJ, 2019. Started at 10th Planet Burbank in 2007.</span></div></li>
         <li class="reveal" style="--i:2"><span class="belt belt--brown" role="img" aria-label="Brown belt"></span><div><strong>Alejandro "Jando" Urquiza</strong><span class="bio">Co-owner. Brown belt, nine years under Jason. Came from Olympic weightlifting; runs the leg-lock material.</span></div></li>
-        <li class="reveal" style="--i:3"><span class="belt belt--purple" role="img" aria-label="Purple belt"></span><div><strong>Marnie Wheeler</strong><span class="bio">Purple belt. Runs the women's self-defense class, Saturdays at 9 am, women only on the mat.</span></div></li>
+        <li class="reveal" style="--i:3"><span class="belt belt--purple" role="img" aria-label="Purple belt"></span><div><strong>Marnie Wheeler</strong><span class="bio">Purple belt. Runs the women's self-defense class, women only on the mat.</span></div></li>
       </ul>
     </div>
   </section>
@@ -444,7 +596,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
   <section class="band band--navy reviews" aria-labelledby="reviews-h" id="reviews" data-state="idle">
     <div class="wrap">
-      <p class="eyebrow reveal" id="reviews-eyebrow">5.0 on Google · 19 reviews</p>
+      <p class="eyebrow reveal" id="reviews-eyebrow">Google Reviews</p>
       <h2 class="h2 reveal" id="reviews-h">What Members Say</h2>
       <div class="quotes" id="quotes" aria-live="polite">
         <blockquote class="quote quote--pending reveal" style="--i:0"><div class="stars" role="img" aria-label="Five stars">★★★★★</div><p>A member's own words go here, quoted exactly, once they say yes.</p><footer>First name · on Google · month and year</footer></blockquote>
@@ -452,7 +604,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
         <blockquote class="quote quote--pending reveal" style="--i:2"><div class="stars" role="img" aria-label="Five stars">★★★★★</div><p>Third review. Parents of kids in the programme read this one first.</p><footer>First name · on Google · month and year</footer></blockquote>
       </div>
       <p class="reviews__note" id="reviews-note" hidden></p>
-      <a class="link link--light reveal" id="reviews-link" href="https://www.google.com/maps?cid=11177956336602960527" target="_blank" rel="noopener"><span>Read all 19 reviews on Google Maps</span> <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
+      <a class="link link--light reveal" id="reviews-link" href="https://www.google.com/maps?cid=11177956336602960527" target="_blank" rel="noopener"><span>Read Member Reviews on Google Maps</span> <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>
     </div>
   </section>
 
@@ -512,11 +664,30 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 <!-- SCHEDULE -->
 <section class="view" data-view="schedule" aria-label="Schedule" hidden>
   <div class="wrap page-head">
-    <p class="eyebrow">Schedule</p>
     <h1 class="h1">This Week on the Mat.</h1>
-    <p class="lede">Six days a week, Sunday closed. All levels unless noted. First class free.</p>
+    <p class="lede">All levels. First class free.</p>
   </div>
-  <div class="wrap sched" id="sched" data-state="idle">
+  <div class="wrap schedule-layout">
+  <div class="sched" id="sched" data-state="idle" data-mode="native">
+    <div class="schedule-surface">
+    <div class="native-calendar" id="native-schedule">
+      <div class="native-controls">
+        <strong class="native-range" id="native-range">This Week</strong>
+        <div class="native-controls__row">
+        <div class="native-week-nav" role="group" aria-label="Choose a week"><button type="button" data-week-shift="-7" aria-label="Previous Week">Prev</button><button type="button" data-week-shift="today">Today</button><button type="button" data-week-shift="7" aria-label="Next Week">Next</button></div>
+        <div class="native-modes" role="group" aria-label="Schedule view"><button type="button" data-native-mode="day" aria-pressed="true">Day</button><button type="button" data-native-mode="week" aria-pressed="false">Week</button></div>
+        </div>
+      </div>
+      <div class="native-filters" role="group" aria-label="Filter classes"><button class="chip-btn" type="button" data-native-filter="all" aria-pressed="true">All</button><button class="chip-btn" type="button" data-native-filter="adults" aria-pressed="false">Adults</button><button class="chip-btn" type="button" data-native-filter="kids" aria-pressed="false">Kids</button><button class="chip-btn" type="button" data-native-filter="womens" aria-pressed="false">Women's</button><button class="chip-btn" type="button" data-native-filter="openmat" aria-pressed="false">Open Mat</button></div>
+      <div class="native-filter-select"><label class="sr-only" for="native-filter-select">Filter Classes</label><select id="native-filter-select"><option value="all">All Classes</option><option value="adults">Adults</option><option value="kids">Kids</option><option value="womens">Women's</option><option value="openmat">Open Mat</option></select></div>
+      <div class="native-days" id="native-days" role="tablist" aria-label="Choose a day"></div>
+      <p class="native-summary" id="native-summary"></p>
+      <div class="native-agenda" id="native-agenda" tabindex="0"></div>
+      <p class="native-closures" id="native-closures" hidden></p>
+      <p class="native-source" id="native-schedule-status" role="status">Loading classes…</p>
+    </div>
+    <p class="native-fallback" id="native-fallback-note" hidden>We couldn't load this view. Here's the gym's full calendar.</p>
+    <noscript><p><a href="https://app.gymdesk.com/widgets/schedule/render/gym/AEQWL">View the class schedule on Gymdesk</a>.</p><style>#native-schedule{display:none}</style></noscript>
     <div class="gd-sched" id="gd-sched">
       <p class="sched__wait" role="status">Loading this week's classes…</p>
     </div>
@@ -525,25 +696,21 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
       <p>Open it on GymDesk, or call <a href="tel:+16263455348">(626) 345-5348</a> and we'll tell you what's on.</p>
       <div class="actions"><a class="btn btn--ghost" href="https://app.gymdesk.com/widgets/schedule/render/gym/AEQWL" target="_blank" rel="noopener">Open the Schedule on GymDesk</a></div>
     </div>
-    <div class="sched__preview">
-      <p class="sched__note">Preview: on the live site this is the gym's GymDesk schedule, so class times are edited in GymDesk only. This prototype page can't show it, so the times below are the site's own copy.</p>
-      <div class="chips" role="group" aria-label="Filter by programme">
-        <button class="chip-btn" type="button" data-filter="all" aria-pressed="true">All</button>
-        <button class="chip-btn" type="button" data-filter="adults" aria-pressed="false">Adults</button>
-        <button class="chip-btn" type="button" data-filter="kids" aria-pressed="false">Kids</button>
-        <button class="chip-btn" type="button" data-filter="womens" aria-pressed="false">Women's</button>
-        <button class="chip-btn" type="button" data-filter="openmat" aria-pressed="false">Open Mat</button>
-      </div>
-      <div class="days" role="tablist" aria-label="Day" id="days"></div>
-      <div class="board" id="board"></div>
+    <p class="muted small sched__about"><a class="link" href="https://app.gymdesk.com/widgets/schedule/render/gym/AEQWL" target="_blank" rel="noopener">View on Gymdesk</a></p>
     </div>
-    <p class="muted small sched__about">Kids classes for ages 5 to 8 and 9 to 13, adult gi and no-gi, women's self-defense on Saturdays and open mat on Fridays, all at 36 S Los Robles Ave in Pasadena. Times above come straight from the gym's booking system.</p>
   </div>
-  <div class="band band--sky">
-    <div class="wrap strip-cta">
-      <p class="h3">First class is free. Come ten minutes early, and shorts and a T-shirt are fine for day one.</p>
-      <a class="btn btn--primary" href="#contact">Book a Free Class</a>
+  <aside class="first-visit" aria-labelledby="first-visit-h">
+    <div class="first-visit__intro">
+    <p class="eyebrow">Your First Class</p>
+    <h2 class="h2" id="first-visit-h">We'll Show You the Ropes.</h2>
+    <p>Your first class is free. All levels are welcome unless a class says otherwise.</p>
     </div>
+    <ul><li><b>Come Ten Minutes Early</b><span>Meet your coach before stepping on the mat.</span></li><li><b>Keep It Simple</b><span>Shorts, a T-shirt, sandals and water.</span></li><li><b>Right Here in Pasadena</b><span>36 S Los Robles Ave. Park on Green St or at The Paseo.</span></li></ul>
+    <div class="first-visit__actions">
+    <a class="btn btn--primary" href="#contact">Book a Free Class</a>
+    <a class="visit-phone" href="tel:+16263455348">Talk to a Coach</a>
+    </div>
+  </aside>
   </div>
 </section>
 
@@ -581,6 +748,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     <div class="contact" id="contact">
       <div class="book" id="book">
         <h2 class="h2">Book a Free Class</h2>
+        <p class="book__intro">Meet the coach. Get on the mat. See if Valor feels like your kind of room.</p>
+        <div class="book__meta"><span>First Class Free</span><span>Kids 5+ and Adults</span><span>Pasadena</span></div>
         <ol class="book__steps">
           <li><b>Sign up and sign the waiver online.</b> About two minutes. Parents sign for kids.</li>
           <li><b>We get in touch by the next day</b> to pick your class.</li>
@@ -588,6 +757,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
         </ol>
         <a class="btn btn--primary book__go" id="book-go" href="https://valor-jiu-jitsu.gymdesk.com/signup/v/lOmNk">Book My Free Class</a>
         <p class="note">Opens the gym's sign-up on GymDesk. Rather talk first? Call <a href="tel:+16263455348">(626) 345-5348</a> or message <a href="https://www.instagram.com/valorjiujitsu" target="_blank" rel="noopener">@valorjiujitsu</a>.</p>
+        <details class="native-contact" id="inquiry"><summary>Ask a Question First</summary><div id="native-inquiry"><p class="native-form__intro" role="status">Loading the gym's inquiry form…</p></div></details>
       </div>
       <div class="info">
         <div>
@@ -644,63 +814,28 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 (function () {
   'use strict';
 
-  /* ---------- Data (mirrors content/schedule.json, pricing.json, faq.json) ----------
+  /* ---------- Membership and FAQ data ----------
      @prerender-start: pure data and templates only (no DOM). build-site.mjs evaluates this block in Node to write the
      pricing cards, the FAQ and their structured data into the static pages, so crawlers that run no script see them. */
-  const DAYS = [
-    { key: 'mon', label: 'Monday', short: 'Mon', js: 1 },
-    { key: 'tue', label: 'Tuesday', short: 'Tue', js: 2 },
-    { key: 'wed', label: 'Wednesday', short: 'Wed', js: 3 },
-    { key: 'thu', label: 'Thursday', short: 'Thu', js: 4 },
-    { key: 'fri', label: 'Friday', short: 'Fri', js: 5 },
-    { key: 'sat', label: 'Saturday', short: 'Sat', js: 6 }
-  ];
-  const monWed = [
-    { start: '06:00', end: '07:15', name: 'Adult No-Gi', prog: 'adults', fmt: 'nogi', sub: 'All levels' },
-    { start: '12:00', end: '13:30', name: 'Adult No-Gi', prog: 'adults', fmt: 'nogi', sub: 'All levels' },
-    { start: '16:00', end: '17:00', name: 'Kids Gi', prog: 'kids', fmt: 'gi', sub: 'Ages 5 to 8' },
-    { start: '17:00', end: '18:00', name: 'Kids Gi', prog: 'kids', fmt: 'gi', sub: 'Ages 9 to 13' },
-    { start: '18:00', end: '19:30', name: 'Adult Gi', prog: 'adults', fmt: 'gi', sub: 'All levels' }
-  ];
-  const tueThu = [
-    { start: '12:00', end: '13:30', name: 'Adult Gi', prog: 'adults', fmt: 'gi', sub: 'All levels' },
-    { start: '16:00', end: '17:00', name: 'Kids No-Gi', prog: 'kids', fmt: 'nogi', sub: 'Ages 5 to 8' },
-    { start: '17:00', end: '18:00', name: 'Kids No-Gi', prog: 'kids', fmt: 'nogi', sub: 'Ages 9 to 13' },
-    { start: '18:00', end: '19:30', name: 'Adult No-Gi', prog: 'adults', fmt: 'nogi', sub: 'All levels' }
-  ];
-  const WEEK = {
-    mon: monWed, tue: tueThu, wed: monWed, thu: tueThu,
-    fri: [
-      { start: '11:00', end: '12:00', name: 'Conditioning', prog: 'adults', fmt: 'fit', sub: 'All levels' },
-      { start: '12:00', end: '14:00', name: 'Open Mat', prog: 'openmat', fmt: 'open', sub: 'All members, gi or no-gi' }
-    ],
-    sat: [
-      { start: '09:00', end: '10:00', name: "Women's Self Defense", prog: 'womens', fmt: 'gi', sub: 'Women only · Coach Marnie' },
-      { start: '10:00', end: '11:00', name: 'Kids Gi', prog: 'kids', fmt: 'gi', sub: 'Ages 5 to 8' },
-      { start: '11:00', end: '12:00', name: 'Kids Gi', prog: 'kids', fmt: 'gi', sub: 'Ages 9 to 13' },
-      { start: '12:00', end: '13:15', name: 'Adult Gi', prog: 'adults', fmt: 'gi', sub: 'All levels' }
-    ]
-  };
-  const PROG_LABEL = { all: 'all', adults: 'adult', kids: 'kids', womens: "women's", openmat: 'open mat' };
   /* Sign-up runs on GymDesk (gym AEQWL): one form per plan, each with the waiver and the card (Square behind GymDesk).
      GymDesk refuses to be framed (X-Frame-Options: SAMEORIGIN) and widgets.js has no sign-up widget, so the buttons
      link out in the same tab. check-signup.mjs compares these forms' names and prices with PLANS before every deploy. */
   const GD_SIGNUP = 'https://valor-jiu-jitsu.gymdesk.com/signup/v/';   // the free-trial form (lOmNk) is the #book-go link in the contact card
   const PLANS = [
-    { id: 'unlimited', form: 'l4BQO', name: 'Unlimited', who: 'One adult or one kid, every class', price: 220, hi: true, inc: ['Every gi and no-gi class', 'Open mat on Fridays', 'Month to month'] },
+    { id: 'unlimited', form: 'l4BQO', name: 'Unlimited', who: 'One adult or one kid, every class', price: 220, hi: true, inc: ['Every gi and no-gi class', 'Open mat included', 'Month to month'] },
     { id: 'twice', form: '6V2a2', name: 'Two Classes a Week', who: 'Adults who train on a fixed routine', price: 200, inc: ['Any two classes per week', 'Gi or no-gi', 'Month to month'] },
-    { id: 'womens', form: '6X28x', name: "Women's Self Defense", who: 'Saturdays at 9 am with Coach Marnie, women only', price: 120, inc: ['Weekly women-only class', 'No experience needed', 'Month to month'] },
-    { id: 'vets', form: '6a2Rm', name: 'Veterans and First Responders', who: 'Unlimited, with a thank-you rate', price: 200, inc: ['Every gi and no-gi class', 'Open mat on Fridays', 'Month to month'] },
+    { id: 'womens', form: '6X28x', name: "Women's Self Defense", who: 'Self-defense with Coach Marnie, women only', price: 120, inc: ['Weekly women-only class', 'No experience needed', 'Month to month'] },
+    { id: 'vets', form: '6a2Rm', name: 'Veterans and First Responders', who: 'Unlimited, with a thank-you rate', price: 200, inc: ['Every gi and no-gi class', 'Open mat included', 'Month to month'] },
     { id: 'fam2', form: 'AR2Jq', name: 'Family of Two', who: 'Two people, one household', price: 420, inc: ['Unlimited for both', 'Kids and adults mix freely', 'One of you signs up; we add the other', 'Month to month'] },
     { id: 'fam3', form: 'DjpVM', name: 'Family of Three', who: 'Three people, one household', price: 520, inc: ['Unlimited for all three', 'Kids and adults mix freely', 'One of you signs up; we add the others', 'Month to month'] }
   ];
   const FAQ = [
     { q: 'What happens at my first class?', a: "Come ten minutes early, meet the coach, and join the warm-up. You'll learn two or three movements and drill them with a partner. Nobody is thrown into sparring on day one. Booking online covers the waiver; if you walk in, you'll sign it at the gym first." },
     { q: 'What should I bring or wear for my first class?', a: "Shorts without pockets or zips and a T-shirt or rash guard are fine for your first few classes. For your first gi class we can lend you a gi if you don't have one; you'll need your own once you join. Bring sandals so you can walk on and off the mats easily, and a refillable water bottle." },
-    { q: 'Which kids class is my child in?', a: 'Ages 5 to 8 train at 4 pm and ages 9 to 13 at 5 pm, Monday to Thursday, plus Saturday mornings at 10 and 11. The coach will move a child between groups if size or experience calls for it.' },
-    { q: 'Is the women’s class only for women?', a: 'Yes. Coach Marnie runs it: Saturdays at 9 am, women only on the mat, built around self-defense. Many members also train in the mixed adult classes; the women’s class is $120 a month on its own.' },
+    { q: 'Which kids class is my child in?', a: 'The age group is shown with each kids class in the live schedule. The coach can move a child between groups if size or experience calls for it.' },
+    { q: 'Is the women’s class only for women?', a: 'Yes. Coach Marnie runs it: women only on the mat, built around self-defense. See the live schedule for current times. Many members also train in the mixed adult classes; the women’s class is $120 a month on its own.' },
     { q: 'Do veterans and first responders get a rate?', a: 'Yes, unlimited training at $200 a month. The gym also works with the WeDefy Foundation, which supports combat veterans training jiu-jitsu.' },
-    { q: 'What is open mat?', a: 'Friday from 12 to 2, members roll freely with whoever is there, gi or no-gi. It is included in every membership.' },
+    { q: 'What is open mat?', a: 'Members roll freely with whoever is there, gi or no-gi. It is included in every membership. See the live schedule for current times.' },
     { q: 'Where do I park?', a: 'Most members park on Green Street. Los Robles and Colorado are tough for parking. You can also park at The Paseo, across the street.' },
     { q: 'How do I cancel?', a: 'Email the gym. Memberships are month to month and there is no cancellation fee. Final wording follows the membership agreement.' },
     { q: 'Am I too old or too out of shape?', a: "No. We have members of all ages and we scale every drill. You don't have to get in shape to start jiu-jitsu. Start jiu-jitsu to get in shape." },
@@ -711,7 +846,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   const check = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>';
   const planHtml = (p, i) =>
     '<article class="plan' + (p.hi ? ' plan--hi' : '') + ' reveal" style="--i:' + (i % 3) + '">' +
-    (p.hi ? '<span class="tag">Most people</span>' : '') +
+    (p.hi ? '<span class="tag">All Classes</span>' : '') +
     '<h2 class="h3">' + esc(p.name) + '</h2><p class="for">' + esc(p.who) + '</p>' +
     '<p class="price"><b>$' + p.price + '</b><span>/ month</span></p>' +
     '<ul>' + p.inc.map((x) => '<li>' + check + '<span>' + esc(x) + '</span></li>').join('') + '</ul>' +
@@ -720,23 +855,13 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   const faqHtml = (f, i) =>
     '<div class="acc__item" id="faq-' + i + '"><h2 class="sr-only">' + esc(f.q) + '</h2><button class="acc__btn" type="button" aria-expanded="false" aria-controls="faq-p-' + i + '" id="faq-b-' + i + '">' + esc(f.q) +
     '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>' +
-    '<div class="acc__panel" id="faq-p-' + i + '" role="region" aria-labelledby="faq-b-' + i + '"><div><p>' + esc(f.a) + '</p></div></div></div>';
+    '<div class="acc__panel" id="faq-p-' + i + '" role="region" aria-hidden="true" inert aria-labelledby="faq-b-' + i + '"><div><p>' + esc(f.a) + '</p></div></div></div>';
   /* @prerender-end */
 
   /* ---------- Helpers ---------- */
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
-  const fmtTime = (hhmm, withSuffix) => {
-    const [h, m] = hhmm.split(':').map(Number);
-    const h12 = ((h + 11) % 12) + 1;
-    return h12 + ':' + String(m).padStart(2, '0') + (withSuffix ? (h < 12 ? ' am' : ' pm') : '');
-  };
-  const range = (s, e) => {
-    const sameHalf = (Number(s.slice(0, 2)) < 12) === (Number(e.slice(0, 2)) < 12);
-    return fmtTime(s, !sameHalf) + '–' + fmtTime(e, true);
-  };
-  const todayJs = new Date().getDay();
-  const todayKey = (DAYS.find((d) => d.js === todayJs) || DAYS[0]).key;
+  const todayJs = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', weekday: 'short' }).format(new Date()));
 
   const LIVE_HOST = /(^|\.)thevalorjiujitsu\.com$/i.test(location.hostname);   // live domain: real fallbacks; anywhere else: prototype previews
   if (!document.documentElement.lang) document.documentElement.lang = 'en';      // the artifact skeleton has no lang; the build sets it in <html>
@@ -747,18 +872,15 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  /* ---------- Hero: split headline into words for the stagger; play the load sequence only when visible ---------- */
-  const motionOK = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  (function splitWords() {
-    const h = $('#hero-h1');
-    if (!h) return;
-    const words = h.textContent.trim().split(/\s+/);
-    h.setAttribute('aria-label', words.join(' '));
-    h.innerHTML = words.map((w, i) => '<span class="w" style="--i:' + i + '" aria-hidden="true">' + esc(w) + '</span>').join(' ');
-  })();
+  /* ---------- Motion: one readable headline, finite section entrances and native route transitions ---------- */
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let motionOK = !motionPreference.matches;
+  motionPreference.addEventListener('change', (e) => { motionOK = !e.matches; });
+  let heroPlayed = false;
   function playHero() {
     const hero = $('.hero');
-    if (!hero || !motionOK || document.visibilityState !== 'visible') return;
+    if (!hero || heroPlayed || !motionOK || document.visibilityState !== 'visible') return;
+    heroPlayed = true;
     hero.classList.add('anim');
     setTimeout(() => hero.classList.remove('anim'), 1400);
   }
@@ -766,77 +888,16 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   /* ---------- Today marker in the hours table ---------- */
   $$('.hours tr[data-day]').forEach((tr) => tr.classList.toggle('is-today', Number(tr.dataset.day) === todayJs));
 
-  /* ---------- Schedule ---------- */
-  let filter = 'all';
-  let activeDay = todayKey;
-  const daysEl = $('#days');
-  const boardEl = $('#board');
-
-  function renderTabs() {
-    if (!daysEl) return;   // the live Schedule page has no preview board
-    daysEl.innerHTML = DAYS.map((d, i) =>
-      '<button class="day-tab' + (d.key === todayKey ? ' is-today' : '') + '" role="tab" type="button" id="tab-' + d.key + '" aria-controls="day-' + d.key + '" aria-selected="' + (d.key === activeDay) + '" tabindex="' + (d.key === activeDay ? 0 : -1) + '" data-day="' + d.key + '"><b>' + d.short + '</b></button>'
-    ).join('') + '<span class="days__ind" aria-hidden="true"></span>';
-    positionIndicator();
-  }
-  function positionIndicator() {
-    const i = DAYS.findIndex((d) => d.key === activeDay);
-    const ind = $('.days__ind', daysEl);
-    if (ind) ind.style.setProperty('--x', i);
-  }
-  function rowHtml(c) {
-    const pill = c.fmt === 'gi' ? '<span class="pill">Gi</span>' : c.fmt === 'nogi' ? '<span class="pill pill--nogi">No-Gi</span>' : c.fmt === 'fit' ? '<span class="pill pill--open">Fitness</span>' : '<span class="pill pill--open">Open</span>';
-    return '<li class="row"><time datetime="' + c.start + '">' + range(c.start, c.end) + '</time>' + pill + '<span class="name">' + esc(c.name) + '</span><span class="sub">' + esc(c.sub) + '</span></li>';
-  }
-  function renderBoard() {
-    if (!boardEl) return;
-    boardEl.innerHTML = DAYS.map((d) => {
-      const rows = WEEK[d.key].filter((c) => filter === 'all' || c.prog === filter);
-      const body = rows.length ? '<ol class="rows">' + rows.map(rowHtml).join('') + '</ol>' : '<p class="empty">No ' + esc(PROG_LABEL[filter]) + ' classes on ' + d.label + '.</p>';
-      return '<section class="day' + (d.key === todayKey ? ' is-today' : '') + (d.key === activeDay ? '' : ' is-off') + '" id="day-' + d.key + '" role="tabpanel" aria-labelledby="tab-' + d.key + '" data-day="' + d.key + '"><h2 class="day__h">' + d.label + '</h2>' + body + '</section>';
-    }).join('');
-  }
-  function setDay(key, focus) {
-    if (!daysEl) return;
-    activeDay = key;
-    $$('.day-tab', daysEl).forEach((t) => { const on = t.dataset.day === key; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
-    $$('.day', boardEl).forEach((p) => { p.classList.toggle('is-off', p.dataset.day !== key); });
-    positionIndicator();
-  }
-  function setFilter(f) {
-    filter = f;
-    $$('.chip-btn').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
-    renderBoard();
-  }
-  if (daysEl) daysEl.addEventListener('click', (e) => { const t = e.target.closest('.day-tab'); if (t) setDay(t.dataset.day, false); });
-  if (daysEl) daysEl.addEventListener('keydown', (e) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
-    e.preventDefault();
-    let i = DAYS.findIndex((d) => d.key === activeDay);
-    if (e.key === 'ArrowLeft') i = (i + DAYS.length - 1) % DAYS.length;
-    if (e.key === 'ArrowRight') i = (i + 1) % DAYS.length;
-    if (e.key === 'Home') i = 0;
-    if (e.key === 'End') i = DAYS.length - 1;
-    setDay(DAYS[i].key, true);
-  });
-  $$('.chip-btn').forEach((b) => b.addEventListener('click', () => setFilter(b.dataset.filter)));
-  renderTabs();
-  renderBoard();
-
-  /* ---------- Schedule source: the gym's GymDesk schedule (gym AEQWL) in a frame this page sizes ----------
-     GymDesk's widget posts ['setHeight', px] whenever its content height changes, ['scroll', y, half] and ['scrollToTop']
-     during its booking dialogs, and ['gymdesk-booking-redirect', url] if a redirect is set up. We create the frame the
-     first time the Schedule view shows (a frame created inside a hidden view measures itself as 0 tall), and if no
-     message arrives the page falls back: a link to the schedule on GymDesk on the live domain, the site's own board as a
-     labelled preview anywhere else (the prototype host does not allow the frame's script). */
+  /* Native schedule data/refresh is in gymdesk-ui.js. This origin-checked,
+     auto-sized official widget is the fallback; no copied timetable is used. */
   const GD_SCHEDULE_URL = 'https://app.gymdesk.com/widgets/schedule/render/gym/AEQWL';
   const sched = $('#sched');
   let schedFrame = null, schedAlive = false;
   const setSched = (state) => { if (sched) sched.dataset.state = state; };
-  const pokeSched = () => { try { if (schedFrame && schedFrame.contentWindow) schedFrame.contentWindow.postMessage(['setHeight', window.innerHeight], '*'); } catch (_) {} };
-  function failSched() { if (!sched || schedAlive) return; setSched(LIVE_HOST || !boardEl ? 'failed' : 'preview'); }   // the live build ships no preview board
+  const pokeSched = () => { try { if (schedFrame && schedFrame.contentWindow) schedFrame.contentWindow.postMessage(['setHeight', window.innerHeight], 'https://app.gymdesk.com'); } catch (_) {} };
+  function failSched() { if (!sched || schedAlive) return; setSched('failed'); }   // the live build ships no preview board
   function mountSchedule() {
-    if (!sched || schedFrame) return;
+    if (!sched || schedFrame || sched.dataset.mode === 'native') return;
     schedFrame = document.createElement('iframe');
     schedFrame.title = "This week's classes, from the gym's GymDesk schedule";
     schedFrame.setAttribute('scrolling', 'no');
@@ -847,13 +908,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     setTimeout(failSched, 8000);
   }
   window.addEventListener('message', (e) => {
-    if (e.origin !== 'https://app.gymdesk.com' || !schedFrame || e.source !== schedFrame.contentWindow || !Array.isArray(e.data)) return;
-    schedAlive = true;
+    if (sched?.dataset.mode === 'native' || e.origin !== 'https://app.gymdesk.com' || !schedFrame || e.source !== schedFrame.contentWindow || !Array.isArray(e.data)) return;
     const kind = e.data[0], value = e.data[1];
     const frameTop = () => schedFrame.getBoundingClientRect().top + window.scrollY;
     if (kind === 'setHeight') {
       const h = Number(value);
-      if (h > 100) schedFrame.style.height = (h + 8) + 'px';
+      if (!Number.isFinite(h) || h <= 100 || h > 30000) return;
+      schedAlive = true;
+      schedFrame.style.height = (h + 8) + 'px';
       setSched('ready');
     } else if (kind === 'scrollToTop') {
       window.scrollTo({ top: frameTop() - hdr.offsetHeight - 12, behavior: motionOK ? 'smooth' : 'instant' });
@@ -865,6 +927,14 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     }
   });
   window.addEventListener('resize', pokeSched);
+  window.addEventListener('valor:schedule-embed', () => { mountSchedule(); pokeSched(); });
+  setTimeout(() => {
+    if (sched && sched.dataset.mode === 'native' && !sched.dataset.nativeStarted) {
+      $('#native-schedule').hidden = true;
+      $('#native-fallback-note').hidden = false;
+      sched.dataset.mode = 'embed'; mountSchedule();
+    }
+  }, 15000);
 
   /* ---------- Pricing (the live build writes the cards into the HTML; the prototype renders them here) ---------- */
   const plansEl = $('#plans');
@@ -878,8 +948,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     if (!btn) return;
     const item = btn.parentElement;
     const open = item.classList.contains('is-open');
-    $$('.acc__item.is-open', acc).forEach((it) => { it.classList.remove('is-open'); $('.acc__btn', it).setAttribute('aria-expanded', 'false'); });
-    if (!open) { item.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true'); }
+    $$('.acc__item.is-open', acc).forEach((it) => { it.classList.remove('is-open'); $('.acc__btn', it).setAttribute('aria-expanded', 'false'); $('.acc__panel', it).setAttribute('aria-hidden', 'true'); $('.acc__panel', it).setAttribute('inert', ''); });
+    if (!open) { item.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true'); $('.acc__panel', item).setAttribute('aria-hidden', 'false'); $('.acc__panel', item).removeAttribute('inert'); }
   });
 
   /* ---------- Router: #home · #schedule · #pricing · #faq, plus #coaches #visit #contact ---------- */
@@ -888,7 +958,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   const ANCHORS = { coaches: 'home', visit: 'home', contact: 'faq', about: 'home' };
   const TITLES = { home: 'Valor Jiu-Jitsu', schedule: 'Schedule · Valor Jiu-Jitsu', pricing: 'Pricing · Valor Jiu-Jitsu', faq: 'FAQ & Contact · Valor Jiu-Jitsu' };
   let current = null;
-  let pendingFilter = null;
   /* Live build (build-site.mjs): one view per URL (/, /schedule/, /pricing/, /faq/), real links, <html data-page="…">,
      and each page's own SEO <title>. The hash router then only scrolls to in-page anchors such as #contact. */
   const PAGE = document.documentElement.dataset.page || '';
@@ -900,7 +969,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     if (!PAGE) document.title = TITLES[view] || TITLES.home;
     if (changed) {
       const el = VIEWS[view];
-      if (motionOK && document.visibilityState === 'visible' && current !== null) {
+      if (motionOK && !document.startViewTransition && document.visibilityState === 'visible' && current !== null) {
         el.classList.remove('is-entering'); void el.offsetWidth; el.classList.add('is-entering');
         setTimeout(() => el.classList.remove('is-entering'), 400);
       }
@@ -908,36 +977,56 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
       current = view;
     }
     if (view === 'schedule') {
-      if (pendingFilter) { setFilter(pendingFilter); pendingFilter = null; }
-      else if (changed && filter !== 'all') setFilter('all');
       mountSchedule();
       pokeSched();
     }
     const t = target ? document.getElementById(target === 'about' ? 'coaches' : target) : null;
     if (t) {
       const y = t.getBoundingClientRect().top + window.scrollY - (hdr.offsetHeight + 12);
-      window.scrollTo({ top: y, behavior: changed ? 'instant' : 'smooth' });
+      window.scrollTo({ top: y, behavior: changed || !motionOK ? 'instant' : 'smooth' });
     } else if (changed || explicit) {
-      window.scrollTo({ top: 0, behavior: changed ? 'instant' : 'smooth' });
+      window.scrollTo({ top: 0, behavior: changed || !motionOK ? 'instant' : 'smooth' });
     }
   }
+  let routeTransition = null;
   function route(explicit) {
     const h = (location.hash || '').replace('#', '');
     if (PAGE) { show(PAGE, h && document.getElementById(h) ? h : null, explicit); return; }
-    if (VIEWS[h]) show(h, null, explicit);
-    else if (ANCHORS[h]) show(ANCHORS[h], h, explicit);
-    else show('home', null, explicit);
+    const view = VIEWS[h] ? h : ANCHORS[h] || 'home';
+    const render = () => {
+      show(view, ANCHORS[h] ? h : null, explicit);
+      $$('.nav a[data-nav]').forEach((a) => { if (a.dataset.nav === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+      if (explicit) { const main = $('#main'); main.tabIndex = -1; main.focus({ preventScroll: true }); }
+    };
+    if (motionOK && document.startViewTransition && current !== null && current !== view && document.visibilityState === 'visible') {
+      if (routeTransition) routeTransition.skipTransition();
+      routeTransition = document.startViewTransition(render);
+      routeTransition.ready.catch(() => {});
+      routeTransition.finished.catch(() => {});
+    } else render();
   }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]');
     if (!a) return;
     if (a.hasAttribute('data-skip')) { e.preventDefault(); const m = $('#main'); m.tabIndex = -1; m.focus(); return; }   // skip link: focus main without touching the route
-    if (a.dataset.filter) pendingFilter = a.dataset.filter;
     const h = a.getAttribute('href').slice(1);
     if (location.hash === '#' + h) { e.preventDefault(); route(true); }
   });
   window.addEventListener('hashchange', () => route(true));
   route(false);
+  if ('IntersectionObserver' in window) {
+    const revealed = new WeakSet();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(({ target, isIntersecting }) => {
+        if (!isIntersecting || !target.getBoundingClientRect().height || revealed.has(target)) return;
+        revealed.add(target); observer.unobserve(target);
+        if (!motionOK) return;
+        target.classList.add('is-revealing');
+        target.addEventListener('animationend', () => target.classList.remove('is-revealing'), { once: true });
+      });
+    }, { threshold: 0.06 });
+    $$('.reveal').forEach((el) => observer.observe(el));
+  }
 
   /* Google reviews. With a Places API (New) key the band reads Google on every page load (nothing is stored: Google's
      policy allows caching only the place ID). Without a key, previews read reviews.json, a dated copy of the listing in
@@ -996,4 +1085,5 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   }
 })();
 </script>
+<script src="gymdesk-ui.js?v=dd0228d9f726" defer></script>
 <div class="pv" aria-hidden="true">Preview · 2026-12-01</div></body></html>
